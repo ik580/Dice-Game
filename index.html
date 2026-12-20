@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101522">
+<title>Dice Sequence</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#101522;--panel:#1a2334;--panel2:#202c40;--ink:#f3f6ff;--muted:#9eabc2;--accent:#8be0c2;--die:#f5f7fb;--pip:#182235;--line:#34435b}
+*{box-sizing:border-box} body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#273958 0%,var(--bg) 55%);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;justify-content:center}
+.app{width:min(100%,520px);padding:24px 20px calc(30px + env(safe-area-inset-bottom));display:flex;flex-direction:column;min-height:100vh}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}.brand{font-weight:850;letter-spacing:.11em;font-size:12px;color:var(--accent)}.gear{border:1px solid var(--line);background:var(--panel);color:var(--ink);width:44px;height:44px;border-radius:14px;font-size:20px}
+h1{font-size:clamp(30px,8vw,42px);line-height:1.04;margin:0 0 9px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0 0 26px;font-size:14px}
+.status{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.12em}.pill{background:#25364a;border:1px solid #3b536c;padding:7px 10px;border-radius:99px;color:#c5f7e7;font-weight:700;letter-spacing:.04em}
+.board{background:linear-gradient(145deg,#202c40,#151e2e);border:1px solid #34435b;border-radius:24px;padding:18px 12px;box-shadow:0 18px 45px #0005}
+.dice{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.die{aspect-ratio:1;min-width:0;border-radius:13px;background:var(--die);color:var(--pip);display:grid;place-items:center;font-size:clamp(22px,7vw,34px);font-weight:900;box-shadow:inset 0 -4px 0 #00000018,0 5px 12px #0003;transition:transform .22s ease,background .2s ease;user-select:none}
+.die.pop{transform:translateY(-7px) rotate(5deg)}.die.correct{outline:3px solid var(--accent);outline-offset:2px}
+.progress{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin:17px 2px 0}
+.track{height:5px;background:#334158;border-radius:10px;margin-top:9px;overflow:hidden}.fill{height:100%;width:0;background:var(--accent);transition:width .25s}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.btn{border:0;border-radius:16px;padding:16px 12px;font-size:15px;font-weight:800;letter-spacing:.01em}.primary{background:var(--accent);color:#10221e;box-shadow:0 8px 22px #8be0c233}.secondary{background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+.hint{margin-top:20px;background:#172132;border:1px solid #2d3c54;border-radius:17px;padding:15px;color:var(--muted);font-size:13px;line-height:1.5}.hint strong{color:var(--ink)}
+.footer{margin-top:auto;padding-top:22px;text-align:center;color:#74839d;font-size:11px;letter-spacing:.04em}
+.overlay{position:fixed;inset:0;background:#070b13b8;display:none;align-items:flex-end;justify-content:center;padding:14px;z-index:5}.overlay.show{display:flex}.sheet{width:min(100%,500px);background:#1a2435;border:1px solid #3a4a64;border-radius:24px;padding:20px;box-shadow:0 20px 70px #0009}.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.sheet h2{margin:0;font-size:22px}.close{border:0;background:#2a3850;color:white;border-radius:11px;width:36px;height:36px;font-size:20px}
+.setting{padding:13px 0;border-top:1px solid #304057;display:flex;justify-content:space-between;align-items:center;gap:16px}.setting small{display:block;color:var(--muted);margin-top:3px}.switch{width:48px;height:28px;border-radius:99px;background:#46536a;padding:3px;border:0}.switch:after{content:"";display:block;width:22px;height:22px;background:white;border-radius:50%;transition:transform .2s}.switch.on{background:#52b89b}.switch.on:after{transform:translateX(20px)}
+.colors{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.swatch{width:32px;height:32px;border-radius:10px;border:2px solid #ffffff55}.swatch.selected{outline:2px solid var(--accent);outline-offset:3px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#e4fff5;color:#10221e;padding:12px 18px;border-radius:99px;font-weight:800;font-size:13px;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:360px){.dice{gap:5px}.die{border-radius:10px}.board{padding:14px 8px}}
+</style>
+</head>
+<body>
+<main class="app">
+  <div class="top"><div class="brand">✦ THE SEQUENCE CHALLENGE</div><button class="gear" id="settingsBtn" aria-label="Settings">⚙</button></div>
+  <h1>Put them<br>in order.</h1>
+  <p class="sub">Six dice. One perfect sequence. Can you do it?</p>
+  <div class="status"><span id="gameState">READY TO PLAY</span><span class="pill" id="movesPill">0 SHUFFLES</span></div>
+  <section class="board" aria-label="Dice board">
+    <div class="dice" id="dice"></div>
+    <div class="progress"><span>SEQUENCE PROGRESS</span><strong id="progressText">0 / 6</strong></div>
+    <div class="track"><div class="fill" id="progressFill"></div></div>
+  </section>
+  <div class="actions">
+    <button class="btn primary" id="startBtn">▶ &nbsp; Start game</button>
+    <button class="btn secondary" id="shuffleBtn" disabled>↻ &nbsp; Shuffle</button>
+  </div>
+  <div class="hint"><strong>How to play</strong><br>Press <strong>Start game</strong>, then tap <strong>Shuffle</strong> to mix the dice. Your goal is to arrange them from <strong>0 → 5</strong>. Every shuffle counts as a move.</div>
+  <div class="footer">A LITTLE LUCK. A LOT OF PATIENCE.</div>
+</main>
+<div class="overlay" id="overlay">
+ <section class="sheet">
+  <div class="sheethead"><h2>Settings</h2><button class="close" id="closeBtn">×</button></div>
+  <div class="setting"><div><strong>Dice colour</strong><small>Choose your favourite look</small></div></div>
+  <div class="colors" id="colors">
+   <button class="swatch selected" data-color="#f5f7fb" style="background:#f5f7fb" aria-label="White"></button>
+   <button class="swatch" data-color="#a9d8ff" style="background:#a9d8ff" aria-label="Blue"></button>
+   <button class="swatch" data-color="#ffd27e" style="background:#ffd27e" aria-label="Gold"></button>
+   <button class="swatch" data-color="#ff9fa8" style="background:#ff9fa8" aria-label="Pink"></button>
+   <button class="swatch" data-color="#b9e6a5" style="background:#b9e6a5" aria-label="Green"></button>
+   <button class="swatch" data-color="#d0b7ff" style="background:#d0b7ff" aria-label="Purple"></button>
+  </div>
+  <div class="setting" style="margin-top:14px"><div><strong>Background music</strong><small>Soft game ambience</small></div><button class="switch" id="musicSwitch" aria-label="Toggle music"></button></div>
+  <div class="setting"><div><strong>Dice shuffle sound</strong><small>Sound effect when dice move</small></div><button class="switch on" id="soundSwitch" aria-label="Toggle shuffle sound"></button></div>
+ </section>
+</div>
+<div class="toast" id="toast">Perfect sequence!</div>
+<script>
+const diceEl=document.getElementById('dice'), startBtn=document.getElementById('startBtn'), shuffleBtn=document.getElementById('shuffleBtn');
+let values=[0,1,2,3,4,5], moves=0, started=false, dieColor='#f5f7fb', soundOn=true, musicOn=false, audioCtx=null, musicTimer=null, musicStep=0;
+const WIN_CHANCE=1e-8; // 0.000001% per shuffle
+function render(){
+ diceEl.innerHTML='';
+ values.forEach((v,i)=>{const d=document.createElement('div');d.className='die'+(v===i?' correct':'');d.textContent=v;d.style.setProperty('--die',dieColor);d.setAttribute('aria-label','Die '+v);diceEl.appendChild(d)});
+ const correct=values.filter((v,i)=>v===i).length;
+ document.getElementById('progressText').textContent=correct+' / 6';
+ document.getElementById('progressFill').style.width=(correct/6*100)+'%';
+ document.getElementById('movesPill').textContent=moves+' SHUFFLES';
+}
+function audio(){if(!audioCtx){const C=window.AudioContext||window.webkitAudioContext;if(C)audioCtx=new C()}if(audioCtx?.state==='suspended')audioCtx.resume();return audioCtx}
+function tone(freq,duration=.07,type='sine',volume=.035){const c=audio();if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(volume,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+duration);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+duration)}
+function shuffleSound(){if(!soundOn)return;[210,330,260,390].forEach((f,i)=>setTimeout(()=>tone(f,.06,'triangle',.025),i*35))}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
+function startMusic(){stopMusic();if(!musicOn)return;const notes=[261.6,329.6,392,329.6,293.7,349.2,440,349.2];musicTimer=setInterval(()=>{if(musicOn)tone(notes[musicStep++%notes.length],.28,'sine',.012)},430)}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
+function shuffle(){
+ if(!started)return; moves++;
+ // A deliberately rare win gate: exactly 1 in 100,000,000 spins (0.000001%).
+ if(Math.random()<WIN_CHANCE){values=[0,1,2,3,4,5]}
+ else {
+  // Uniformly choose a permutation, excluding the solved state.
+  do { values=[0,1,2,3,4,5]; for(let i=5;i>0;i--){const j=Math.floor(Math.random()*(i+1));[values[i],values[j]]=[values[j],values[i]];} }
+  while(values.every((v,i)=>v===i));
+ }
+ render();shuffleSound();
+ [...diceEl.children].forEach((d,i)=>setTimeout(()=>d.classList.add('pop'),i*24));
+ setTimeout(()=>[...diceEl.children].forEach(d=>d.classList.remove('pop')),300);
+ if(values.every((v,i)=>v===i)){document.getElementById('gameState').textContent='YOU DID IT!';toast('🎉 Perfect sequence!');tone(523,.2);setTimeout(()=>tone(659,.2),160);setTimeout(()=>tone(784,.35),320)}
+ else document.getElementById('gameState').textContent='FIND THE SEQUENCE';
+}
+startBtn.addEventListener('click',()=>{started=true;moves=0;values=[0,1,2,3,4,5];render();shuffleBtn.disabled=false;startBtn.textContent='↻  Restart game';document.getElementById('gameState').textContent='YOUR TURN';audio();if(musicOn)startMusic();});
+shuffleBtn.addEventListener('click',shuffle);
+document.getElementById('settingsBtn').onclick=()=>document.getElementById('overlay').classList.add('show');
+document.getElementById('closeBtn').onclick=()=>document.getElementById('overlay').classList.remove('show');
+document.getElementById('overlay').addEventListener('click',e=>{if(e.target.id==='overlay')e.currentTarget.classList.remove('show')});
+document.getElementById('colors').addEventListener('click',e=>{const b=e.target.closest('[data-color]');if(!b)return;dieColor=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('selected',x===b));render()});
+function switcher(id,on){const el=document.getElementById(id);el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}
+document.getElementById('soundSwitch').onclick=()=>{soundOn=!soundOn;switcher('soundSwitch',soundOn);if(soundOn)shuffleSound()};
+document.getElementById('musicSwitch').onclick=()=>{musicOn=!musicOn;switcher('musicSwitch',musicOn);if(musicOn){audio();startMusic()}else stopMusic()};
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>

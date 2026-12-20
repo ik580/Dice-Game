@@ -1,0 +1,9 @@
+{
+  "name": "Dice Sequence Challenge",
+  "short_name": "Dice Sequence",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#101522",
+  "theme_color": "#101522",
+  "description": "A six-dice sequence puzzle game."
+}
